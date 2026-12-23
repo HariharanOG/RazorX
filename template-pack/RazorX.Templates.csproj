@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Packs the repository into a template NuGet package:
+      dotnet pack template-pack/RazorX.Templates.csproj -o artifacts
+      dotnet new install artifacts/RazorX.Templates.1.0.0.nupkg
+  -->
+
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>RazorX.Templates</PackageId>
+    <Version>1.0.0</Version>
+    <Title>RazorX Hypermedia Web App template</Title>
+    <Authors>Josh</Authors>
+    <Description>Blazor SSR + htmx, Tailwind CSS + daisyUI, EF Core, clean architecture.</Description>
+    <PackageTags>dotnet-new;templates;blazor;htmx;tailwind;daisyui;clean-architecture</PackageTags>
+
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="..\**\*"
+             Exclude="..\**\bin\**;..\**\obj\**;..\**\node_modules\**;..\**\TestResults\**;..\.vs\**;..\.git\**;..\artifacts\**;..\template-pack\**;..\**\*.db;..\**\*.db-shm;..\**\*.db-wal;..\**\*.user;..\**\wwwroot\css\app.css;..\**\wwwroot\lib\**"
+             PackagePath="content\RazorX\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="**\*" />
+  </ItemGroup>
+
+</Project>

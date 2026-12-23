@@ -1,0 +1,84 @@
+@*
+  ContactEditRow: the editable version of ContactRow (click-to-edit pattern).
+
+  How it works:
+    - The inputs live directly in the <tr>. There's no <form>, because a form can't wrap a table row,
+      so the Save button uses hx-include="closest tr" to send every input in the row.
+    - Save:   PUT /hx/contacts/{id}/row. Valid gives 200 + a read-only ContactRow; invalid gives 422 + this
+              row again, with the user's values and the errors.
+    - Cancel: GET /hx/contacts/{id}/row (the unchanged read-only row).
+    - Keyboard: Enter anywhere in the row saves, Escape cancels (hx-trigger "... from:closest tr").
+    - Notes isn't editable inline, so it rides along in a hidden input. Otherwise the update would clear it.
+
+  Rendered by: ContactEndpoints.EditRow / UpdateRow (on validation failure).
+*@
+<tr id="contact-@ContactId" class="bg-base-200/70 align-top">
+  <td></td>
+
+  @* Name + company inputs, followed by any validation messages for the row *@
+  <td>
+    <div class="flex gap-2">
+      <input name="@nameof(ContactInput.FirstName)" value="@Input.FirstName" placeholder="First name" aria-label="First name"
+             class="input input-sm w-full @ErrorClass(nameof(ContactInput.FirstName))" autofocus />
+      <input name="@nameof(ContactInput.LastName)" value="@Input.LastName" placeholder="Last name" aria-label="Last name"
+             class="input input-sm w-full @ErrorClass(nameof(ContactInput.LastName))" />
+    </div>
+    <input name="@nameof(ContactInput.Company)" value="@Input.Company" placeholder="Company" aria-label="Company"
+           class="input input-sm mt-2 w-full @ErrorClass(nameof(ContactInput.Company))" />
+    @if (Errors.Count > 0)
+    {
+      <ul class="text-error mt-2 space-y-0.5 text-xs" role="alert">
+        @foreach (var message in Errors.Values.SelectMany(m => m))
+        {
+          <li>@message</li>
+        }
+      </ul>
+    }
+  </td>
+
+  @* Email + phone (columns hidden on small screens, but the inputs are still included on save) *@
+  <td class="hidden md:table-cell">
+    <input name="@nameof(ContactInput.Email)" value="@Input.Email" type="email" placeholder="Email" aria-label="Email"
+           class="input input-sm w-full @ErrorClass(nameof(ContactInput.Email))" />
+  </td>
+  <td class="hidden md:table-cell">
+    <input name="@nameof(ContactInput.Phone)" value="@Input.Phone" placeholder="Phone" aria-label="Phone"
+           class="input input-sm w-full @ErrorClass(nameof(ContactInput.Phone))" />
+  </td>
+
+  @* Actions *@
+  <td class="text-right whitespace-nowrap">
+    <input type="hidden" name="@nameof(ContactInput.Notes)" value="@Input.Notes" />
+    <button type="button" class="btn btn-primary btn-sm"
+            hx-put="@ContactRoutes.UpdateRow(ContactId)"
+            hx-include="closest tr"
+            hx-target="closest tr"
+            hx-swap="outerHTML"
+            hx-trigger="click, keyup[key=='Enter'] from:closest tr">
+      <span class="htmx-indicator loading loading-spinner loading-xs"></span>
+      Save
+    </button>
+    <button type="button" class="btn btn-ghost btn-sm"
+            hx-get="@ContactRoutes.Row(ContactId)"
+            hx-target="closest tr"
+            hx-swap="outerHTML"
+            hx-trigger="click, keyup[key=='Escape'] from:closest tr">
+      Cancel
+    </button>
+  </td>
+</tr>
+
+@code {
+  /// <summary>The contact being edited (used in URLs and the row id).</summary>
+  [Parameter, EditorRequired] public Guid ContactId { get; set; }
+
+  /// <summary>Values to show: the current contact, or what the user typed after a failed save.</summary>
+  [Parameter, EditorRequired] public ContactInput Input { get; set; } = default!;
+
+  /// <summary>Validation errors from a failed save, keyed by field name. Empty on first render.</summary>
+  [Parameter] public IReadOnlyDictionary<string, string[]> Errors { get; set; } = new Dictionary<string, string[]>();
+
+  /// <summary>Returns daisyUI's error style for an input whose field has an error.</summary>
+  /// <param name="field">Field name, e.g. <c>nameof(ContactInput.Email)</c>.</param>
+  private string? ErrorClass(string field) => Errors.ContainsKey(field) ? "input-error" : null;
+}

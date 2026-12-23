@@ -1,0 +1,38 @@
+@*
+  Error (500 page). Shown outside Development when an unhandled exception occurs
+  (app.UseExceptionHandler("/Error") in Program.cs). In Development you get the detailed
+  developer exception page instead. The request id helps match a user report to the server logs.
+*@
+@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Error</PageTitle>
+
+<div class="hero py-20">
+  <div class="hero-content text-center">
+    <div class="max-w-md">
+      <h1 class="text-error text-3xl font-bold">Something went wrong</h1>
+      <p class="text-base-content/70 py-4">An error occurred while processing your request.</p>
+      @if (ShowRequestId)
+      {
+        <p class="text-base-content/60 text-sm">Request ID: <code>@RequestId</code></p>
+      }
+      <a href="/" class="btn btn-primary mt-4">Back home</a>
+    </div>
+  </div>
+</div>
+
+@code {
+  /// <summary>The failed request, used for its trace identifier.</summary>
+  [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+  /// <summary>Distributed-tracing id (or ASP.NET trace id) of the failed request.</summary>
+  private string? RequestId { get; set; }
+
+  /// <summary>Only show the id line when there is an id.</summary>
+  private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+  /// <summary>Captures the request id when the page renders.</summary>
+  protected override void OnInitialized() =>
+    RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

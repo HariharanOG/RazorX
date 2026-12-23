@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Directory.Build.props: MSBuild imports this automatically into every project under this folder
+    (src/, tests/, template-pack/). Put settings here instead of repeating them in each .csproj.
+  -->
+  <PropertyGroup>
+    <!-- .NET 10 for every project. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Nullable reference types: the compiler warns about possible null dereferences. -->
+    <Nullable>enable</Nullable>
+    <!-- Common namespaces (System, System.Linq, ...) are imported automatically. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- Flip to true for a stricter build once your team is ready. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- XML doc comments (///) show in IntelliSense through project references; no .xml file is needed. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

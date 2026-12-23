@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for the Domain layer: entity invariants and behaviour. No database, no DI, very fast.
+    xunit.v3 test projects are executables (OutputType Exe) and run on Microsoft.Testing.Platform
+    (selected in global.json), so `dotnet test` and Test Explorer both work.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <!-- Visual Studio Test Explorer support (VSTest). `dotnet test` uses Microsoft.Testing.Platform. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Global using so test files don't need "using Xunit;". -->
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RazorX.Domain\RazorX.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

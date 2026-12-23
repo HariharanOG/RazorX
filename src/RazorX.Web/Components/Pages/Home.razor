@@ -1,0 +1,126 @@
+@*
+  ===================================================================================================
+  Home page ("/"). Static content only, with no htmx requests.
+  ---------------------------------------------------------------------------------------------------
+  Sections:
+    1. Hero: what the app/template is, plus a link to the demo.
+    2. Stack cards: the four building blocks (data-driven from the Stack array in @code).
+    3. Request flow: the four steps of every htmx interaction.
+    4. Pattern index: each htmx pattern in the demo and where to find its code (Patterns array).
+  Replace all of this with your own landing page when you start a real app.
+  ===================================================================================================
+*@
+@page "/"
+
+<PageTitle>RazorX</PageTitle>
+
+@* ---- 1. Hero --------------------------------------------------------------------------------- *@
+<section class="hero bg-base-100 rounded-box mb-10 shadow-sm">
+  <div class="hero-content py-16 text-center">
+    <div class="max-w-2xl">
+      <div class="badge badge-primary badge-outline mb-4">Hypermedia-driven .NET</div>
+      <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">RazorX</h1>
+      <p class="text-base-content/70 py-6 text-lg">
+        Server-rendered Blazor components, made interactive with htmx. HTML over the wire,
+        no client-side framework, no WebSockets, no WebAssembly.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href="/contacts" class="btn btn-primary">Try the contacts demo</a>
+        @* External link: hx-boost="false" so htmx doesn't try to AJAX-load another site. *@
+        <a href="https://htmx.org/essays/" class="btn btn-ghost" target="_blank" rel="noopener" hx-boost="false">Read about hypermedia</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+@* ---- 2. Stack cards -------------------------------------------------------------------------- *@
+<section class="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  @foreach (var item in Stack)
+  {
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <Icon Path="@item.Icon" Class="text-primary size-7" />
+        <h2 class="card-title text-base">@item.Title</h2>
+        <p class="text-base-content/70 text-sm">@item.Description</p>
+      </div>
+    </div>
+  }
+</section>
+
+@* ---- 3. Request flow ------------------------------------------------------------------------- *@
+<section class="card bg-base-100 mb-10 shadow-sm">
+  <div class="card-body">
+    <h2 class="card-title">How a request flows</h2>
+    <ul class="steps steps-vertical lg:steps-horizontal mt-2">
+      <li class="step step-primary">An <code>hx-*</code> attribute fires a request</li>
+      <li class="step step-primary">A minimal API endpoint calls an application service</li>
+      <li class="step step-primary">It returns a Blazor component as an HTML fragment</li>
+      <li class="step step-primary">htmx swaps the fragment into the page</li>
+    </ul>
+  </div>
+</section>
+
+@* ---- 4. Pattern index ------------------------------------------------------------------------ *@
+<section class="card bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h2 class="card-title">Patterns in the demo</h2>
+    <p class="text-base-content/70 text-sm">Where to find each one in <code>Features/Contacts</code>.</p>
+    <div class="overflow-x-auto">
+      <table class="table-sm table">
+        <thead>
+          <tr><th>Pattern</th><th>htmx</th><th>Code</th></tr>
+        </thead>
+        <tbody>
+          @foreach (var pattern in Patterns)
+          {
+            <tr>
+              <td class="font-medium">@pattern.Name</td>
+              <td><code class="text-xs">@pattern.Htmx</code></td>
+              <td class="text-base-content/70 text-xs">@pattern.Where</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+@code {
+  /// <summary>One card in the "stack" grid.</summary>
+  /// <param name="Icon">SVG path from <see cref="Icons"/>.</param>
+  /// <param name="Title">Card heading.</param>
+  /// <param name="Description">One-sentence explanation.</param>
+  private sealed record StackItem(string Icon, string Title, string Description);
+
+  /// <summary>One row in the pattern index.</summary>
+  /// <param name="Name">Pattern name.</param>
+  /// <param name="Htmx">The htmx attribute or header that implements it.</param>
+  /// <param name="Where">Files to read for the implementation.</param>
+  private sealed record Pattern(string Name, string Htmx, string Where);
+
+  /// <summary>Content for section 2.</summary>
+  private static readonly StackItem[] Stack =
+  [
+    new(Icons.Code, "Blazor SSR + htmx", "Razor components render full pages and fragments. htmx swaps HTML returned by minimal API endpoints."),
+    new(Icons.Sparkles, "Tailwind + daisyUI", "Utility CSS with daisyUI components and light/dark themes, compiled on build."),
+    new(Icons.Database, "EF Core", "SQLite, SQL Server or PostgreSQL, migrations and audit timestamps out of the box."),
+    new(Icons.Layers, "Clean architecture", "Domain → Application → Infrastructure → Web. Dependencies point inward."),
+  ];
+
+  /// <summary>Content for section 4. Keep it in sync when you add patterns to the demo.</summary>
+  private static readonly Pattern[] Patterns =
+  [
+    new("Boosted navigation", "hx-boost", "App.razor <body>"),
+    new("Active search", "hx-trigger=\"input changed delay:300ms\"", "ContactsPage.razor, ContactEndpoints.GetRows"),
+    new("URL sync", "HX-Replace-Url header", "ContactEndpoints.GetRows"),
+    new("Load more", "hx-swap=\"outerHTML\" on the last row", "ContactRows.razor"),
+    new("Modal form", "hx-target=\"#modal-content\"", "ContactForm.razor, MainLayout.razor, site.js"),
+    new("Server validation", "422 + re-rendered form", "ContactEndpoints.Create"),
+    new("Inline validation", "hx-post on a single input", "ContactForm.razor, ContactEndpoints.ValidateEmail"),
+    new("Click to edit", "hx-include=\"closest tr\"", "ContactRow.razor, ContactEditRow.razor"),
+    new("Delete row", "hx-delete + swap:250ms", "ContactRow.razor"),
+    new("Event-driven refresh", "HX-Trigger + hx-trigger=\"… from:body\"", "ContactCount.razor, ContactCard.razor"),
+    new("Toasts", "HX-Trigger: showToast", "HtmxResponseAppExtensions.cs, site.js"),
+    new("Redirect after action", "HX-Location header", "ContactEndpoints.Delete"),
+  ];
+}

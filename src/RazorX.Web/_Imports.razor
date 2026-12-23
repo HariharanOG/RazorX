@@ -1,0 +1,17 @@
+@*
+  _Imports.razor: @using directives applied to every .razor file in this folder and below.
+  It sits at the project root (not in Components/) so Features/** components get them too.
+  Add a namespace here when a new feature's types are used across many components.
+*@
+@using System.Net.Http
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using RazorX.Application.Common
+@using RazorX.Application.Contacts
+@using RazorX.Web
+@using RazorX.Web.Components
+@using RazorX.Web.Components.Layout
+@using RazorX.Web.Components.Shared
+@using RazorX.Web.Features.Contacts
+@using RazorX.Web.Features.Contacts.Components

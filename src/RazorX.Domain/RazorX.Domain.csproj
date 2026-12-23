@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RazorX.Domain: the centre of the onion.
+
+    Contains:  entities, value objects, business rules (invariants) and domain exceptions.
+    Depends on: nothing. No project references, no NuGet packages, no EF Core, no ASP.NET.
+
+    Rule of thumb: if a class here needs a "using Microsoft.EntityFrameworkCore" or knows about HTTP,
+    it belongs in an outer layer instead.
+
+    Shared settings (target framework, nullable, implicit usings) come from Directory.Build.props.
+  -->
+
+</Project>

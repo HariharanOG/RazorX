@@ -1,0 +1,61 @@
+@*
+  ContactRow: one read-only row in the contacts table.
+
+  Patterns:
+    - Click to edit: "Edit" fetches ContactEditRow and swaps it in place of this <tr> (hx-target="closest tr").
+    - Delete row:    "Delete" asks for confirmation (hx-confirm), sends DELETE, then swaps the row for the
+                     empty response. "swap:250ms" waits while CSS (tr.htmx-swapping in app.css) fades it out.
+    - The name is a normal link to the details page; hx-boost on <body> makes it an AJAX navigation.
+
+  The id "contact-{guid}" makes every row addressable (handy for tests and future OOB swaps).
+  Rendered by: ContactRows, ContactEndpoints.GetRow / UpdateRow.
+*@
+<tr id="contact-@Contact.Id" class="hover:bg-base-200/60">
+  @* Favorite toggle *@
+  <td>
+    <FavoriteButton ContactId="Contact.Id" IsFavorite="Contact.IsFavorite" />
+  </td>
+
+  @* Avatar + name (link to details) + company *@
+  <td>
+    <div class="flex items-center gap-3">
+      <div class="avatar avatar-placeholder">
+        <div class="bg-primary/10 text-primary w-9 rounded-full text-xs font-semibold">
+          <span>@Contact.Initials</span>
+        </div>
+      </div>
+      <div>
+        <a href="@ContactRoutes.Details(Contact.Id)" class="link link-hover font-medium">@Contact.FullName</a>
+        <div class="text-base-content/60 text-xs">@Contact.Company</div>
+      </div>
+    </div>
+  </td>
+
+  @* Email / phone hidden on small screens to keep the table readable *@
+  <td class="hidden md:table-cell">@Contact.Email</td>
+  <td class="hidden md:table-cell whitespace-nowrap">@Contact.Phone</td>
+
+  @* Row actions *@
+  <td class="text-right whitespace-nowrap">
+    <button type="button" class="btn btn-ghost btn-sm"
+            hx-get="@ContactRoutes.EditRow(Contact.Id)"
+            hx-target="closest tr"
+            hx-swap="outerHTML">
+      <Icon Path="@Icons.Pencil" Class="size-4" />
+      <span class="hidden sm:inline">Edit</span>
+    </button>
+    <button type="button" class="btn btn-ghost btn-sm text-error"
+            hx-delete="@ContactRoutes.Delete(Contact.Id)"
+            hx-confirm="@($"Delete {Contact.FullName}?")"
+            hx-target="closest tr"
+            hx-swap="outerHTML swap:250ms">
+      <Icon Path="@Icons.Trash" Class="size-4" />
+      <span class="hidden sm:inline">Delete</span>
+    </button>
+  </td>
+</tr>
+
+@code {
+  /// <summary>The contact to display.</summary>
+  [Parameter, EditorRequired] public ContactDto Contact { get; set; } = default!;
+}

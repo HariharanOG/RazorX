@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "HariharanOG",
+  "classifications": [ "Web", "Blazor", "htmx", "Tailwind", "Clean Architecture" ],
+  "identity": "RazorX.Template.CSharp",
+  "groupIdentity": "RazorX.Template",
+  "name": "RazorX Hypermedia Web App",
+  "description": "Server-rendered Blazor components + htmx, Tailwind CSS + daisyUI, EF Core, clean/onion architecture, with tests and a contacts demo.",
+  "shortName": "razorx",
+  "sourceName": "RazorX",
+  "preferNameDirectory": true,
+  "defaultName": "RazorXApp",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "symbols": {
+    "Database": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "sqlite",
+      "description": "Database provider for Entity Framework Core.",
+      "choices": [
+        { "choice": "sqlite", "description": "SQLite file database (zero setup)." },
+        { "choice": "sqlserver", "description": "SQL Server (LocalDB by default)." },
+        { "choice": "postgres", "description": "PostgreSQL via Npgsql." }
+      ]
+    },
+    "UseSqlite": { "type": "computed", "value": "(Database == \"sqlite\")" },
+    "UseSqlServer": { "type": "computed", "value": "(Database == \"sqlserver\")" },
+    "UsePostgres": { "type": "computed", "value": "(Database == \"postgres\")" },
+    "TemplateSource": { "type": "computed", "value": "(Database == \"__never__\")" },
+    "ConnectionStringPrefix": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "string",
+        "cases": [
+          { "condition": "(Database == \"sqlserver\")", "value": "Server=(localdb)\\\\mssqllocaldb;Database=" },
+          { "condition": "(Database == \"postgres\")", "value": "Host=localhost;Port=5432;Database=" },
+          { "condition": "(true)", "value": "Data Source=" }
+        ]
+      }
+    },
+    "ConnectionStringSuffix": {
+      "type": "generated",
+      "generator": "switch",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "string",
+        "cases": [
+          { "condition": "(Database == \"sqlserver\")", "value": ";Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True" },
+          { "condition": "(Database == \"postgres\")", "value": ";Username=postgres;Password=postgres" },
+          { "condition": "(true)", "value": ".db" }
+        ]
+      }
+    },
+    "ConnectionString": {
+      "type": "generated",
+      "generator": "join",
+      "replaces": "Data Source=app.db",
+      "parameters": {
+        "symbols": [
+          { "type": "ref", "value": "ConnectionStringPrefix" },
+          { "type": "ref", "value": "name" },
+          { "type": "ref", "value": "ConnectionStringSuffix" }
+        ]
+      }
+    },
+    "HttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 5000, "high": 5300 },
+      "replaces": "5124"
+    },
+    "HttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 7000, "high": 7300 },
+      "replaces": "7123"
+    },
+    "SkipRestore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Skip 'dotnet restore' after the project is created."
+    }
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "exclude": [
+        ".template.config/**",
+        "template-pack/**",
+        ".vs/**",
+        ".idea/**",
+        ".git/**",
+        "**/bin/**",
+        "**/obj/**",
+        "**/node_modules/**",
+        "**/TestResults/**",
+        "**/*.user",
+        "**/*.db",
+        "**/*.db-shm",
+        "**/*.db-wal",
+        "**/*.nupkg",
+        "**/wwwroot/css/app.css",
+        "**/wwwroot/lib/**",
+        "README.md"
+      ],
+      "rename": {
+        "README.template.md": "README.md"
+      },
+      "modifiers": [
+        {
+          "condition": "(!UseSqlite)",
+          "exclude": [ "src/RazorX.Infrastructure/Persistence/Migrations/Sqlite/**" ]
+        },
+        {
+          "condition": "(!UseSqlServer)",
+          "exclude": [ "src/RazorX.Infrastructure/Persistence/Migrations/SqlServer/**" ]
+        },
+        {
+          "condition": "(!UsePostgres)",
+          "exclude": [ "src/RazorX.Infrastructure/Persistence/Migrations/Postgres/**" ]
+        }
+      ]
+    }
+  ],
+  "primaryOutputs": [
+    { "path": "RazorX.slnx" }
+  ],
+  "postActions": [
+    {
+      "condition": "(!SkipRestore)",
+      "description": "Restore NuGet packages required by this project.",
+      "manualInstructions": [ { "text": "Run 'dotnet restore'" } ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ]
+}

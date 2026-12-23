@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" role="img" aria-labelledby="title desc">
+  <title id="title">Onion architecture</title>
+  <desc id="desc">Four nested layers. Web (outermost) contains Infrastructure, which contains Application, which contains Domain at the core. Dependencies point inward.</desc>
+  <style>
+    .web    { fill: #eef2ff; stroke: #6366f1; }
+    .infra  { fill: #e0f2fe; stroke: #0ea5e9; }
+    .app    { fill: #dcfce7; stroke: #22c55e; }
+    .domain { fill: #fef3c7; stroke: #f59e0b; }
+    rect    { stroke-width: 2; }
+    text    { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1f2937; }
+    .title  { font-size: 17px; font-weight: 700; }
+    .sub    { font-size: 13px; fill: #4b5563; }
+    @media (prefers-color-scheme: dark) {
+      .web    { fill: #1e1b4b; stroke: #818cf8; }
+      .infra  { fill: #082f49; stroke: #38bdf8; }
+      .app    { fill: #052e16; stroke: #4ade80; }
+      .domain { fill: #451a03; stroke: #fbbf24; }
+      text    { fill: #f3f4f6; }
+      .sub    { fill: #d1d5db; }
+    }
+  </style>
+
+  <!-- Web (outermost) -->
+  <rect class="web" x="10" y="10" width="740" height="410" rx="22" />
+  <text class="title" x="34" y="40">Web (outermost)</text>
+  <text class="sub" x="34" y="61">Program.cs &#183; Blazor components &#183; htmx endpoints &#183; Tailwind</text>
+
+  <!-- Infrastructure -->
+  <rect class="infra" x="40" y="80" width="680" height="320" rx="18" />
+  <text class="title" x="64" y="110">Infrastructure</text>
+  <text class="sub" x="64" y="131">EF Core &#183; repositories &#183; migrations &#183; interceptors</text>
+
+  <!-- Application -->
+  <rect class="app" x="70" y="150" width="620" height="230" rx="14" />
+  <text class="title" x="94" y="180">Application</text>
+  <text class="sub" x="94" y="201">use cases &#183; DTOs &#183; validation &#183; interfaces (ports)</text>
+
+  <!-- Domain (core) -->
+  <rect class="domain" x="100" y="220" width="560" height="140" rx="10" />
+  <text class="title" x="380" y="282" text-anchor="middle">Domain (core)</text>
+  <text class="sub" x="380" y="305" text-anchor="middle">entities &#183; business rules</text>
+</svg>

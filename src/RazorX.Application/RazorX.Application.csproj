@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RazorX.Application: what the app can do (use cases).
+
+    Contains:  services (use cases), DTOs (read models), input models (write models), validation,
+               and the interfaces ("ports") that outer layers implement, e.g. IContactRepository.
+    Depends on: Domain only.
+
+    It must not know about EF Core, HTTP, HTML or Blazor. Infrastructure implements its interfaces;
+    Web calls its services. That keeps business logic testable without a database or web server.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\RazorX.Domain\RazorX.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only for the IServiceCollection type used by AddApplication(); no container implementation. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+</Project>

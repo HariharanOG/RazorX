@@ -1,0 +1,47 @@
+@*
+  ===================================================================================================
+  MainLayout: the frame around every page (set as DefaultLayout in Routes.razor).
+  ---------------------------------------------------------------------------------------------------
+  Sections:
+    1. Page chrome: navbar, <main> (where the page renders via @Body), footer.
+    2. Shared modal: one <dialog> reused by every feature. Endpoints render into #modal-content.
+    3. Toast stack: where site.js puts notifications raised by HX-Trigger: showToast.
+
+  With hx-boost, navigating swaps the whole <body>, so this layout is re-rendered on every page.
+  ===================================================================================================
+*@
+@inherits LayoutComponentBase
+
+@* ---- 1. Page chrome --------------------------------------------------------------------------- *@
+<div class="bg-base-200 flex min-h-screen flex-col">
+  <NavBar />
+
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    @Body
+  </main>
+
+  <footer class="footer footer-center text-base-content/60 p-6 text-sm">
+    <p>Built with ASP.NET Core, Blazor SSR, htmx, Tailwind CSS &amp; daisyUI.</p>
+  </footer>
+</div>
+
+@*
+  ---- 2. Shared modal ---------------------------------------------------------------------------
+  Open:  any element with hx-target="#modal-content" loads a fragment here; site.js then calls showModal().
+  Close: the server sends HX-Trigger: closeModal, or the user clicks a [data-close-modal] button,
+         the backdrop, or presses Escape. The backdrop is a method="dialog" form (native dialog closing,
+         never boosted by htmx).
+*@
+<dialog id="modal" class="modal">
+  <div id="modal-content" class="modal-box max-w-2xl"></div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="submit">close</button>
+  </form>
+</dialog>
+
+@*
+  ---- 3. Toast stack ----------------------------------------------------------------------------
+  hx-preserve keeps this element (and any visible toasts) alive across boosted navigation and
+  HX-Location, so a "Contact deleted" toast survives the redirect back to the list.
+*@
+<div id="toasts" class="toast toast-end toast-bottom z-50" hx-preserve="true" aria-live="polite"></div>

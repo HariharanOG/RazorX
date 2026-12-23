@@ -1,0 +1,21 @@
+@*
+  FieldFeedback: the validation message slot under a form field.
+
+  - Rendered inside TextField for every field.
+  - Also returned on its own as a fragment by inline-validation endpoints (ContactEndpoints.ValidateEmail).
+    Its id ("{Field}-feedback") is the stable hx-target, so only the message is swapped and the input
+    (and the user's cursor) is never replaced while typing.
+  - data-invalid is present only when there is an error. Styles/app.css uses it to turn the
+    sibling input's border red (via :has()), so the input restyles after an inline-validation swap
+    without being re-rendered.
+*@
+<p id="@($"{Field}-feedback")" class="label min-h-4 @(Message is null ? null : "text-error")"
+   data-invalid="@(Message is not null)" aria-live="polite">@Message</p>
+
+@code {
+  /// <summary>Form field name (e.g. "Email"). Determines the element id: "{Field}-feedback".</summary>
+  [Parameter, EditorRequired] public string Field { get; set; } = string.Empty;
+
+  /// <summary>Error message to show, or null when the field is valid.</summary>
+  [Parameter] public string? Message { get; set; }
+}

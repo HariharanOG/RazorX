@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    RazorX.Web: the composition root and presentation layer (the outermost ring of the onion).
+
+    Contains:  Program.cs (DI + pipeline), Blazor components (pages and fragments), htmx endpoints,
+               the Tailwind/daisyUI front-end build, and static files.
+    Depends on: Application (services it calls) and Infrastructure (only to register it in Program.cs).
+
+    Rendering: Blazor components on the server (static SSR). There's no SignalR circuit and no WebAssembly;
+    htmx provides the interactivity.
+  -->
+
+  <!-- ===================================================================================== -->
+  <!-- Settings                                                                              -->
+  <!-- ===================================================================================== -->
+  <PropertyGroup>
+    <!-- NavigationManager.NavigateTo / NotFound don't throw a NavigationException in static SSR. -->
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- Set to true (dotnet build -p:SkipFrontendBuild=true) to skip npm and Tailwind, e.g. in a .NET-only CI step. -->
+    <SkipFrontendBuild Condition="'$(SkipFrontendBuild)' == ''">false</SkipFrontendBuild>
+  </PropertyGroup>
+
+  <!-- ===================================================================================== -->
+  <!-- References                                                                            -->
+  <!-- ===================================================================================== -->
+  <ItemGroup>
+    <ProjectReference Include="..\RazorX.Application\RazorX.Application.csproj" />
+    <ProjectReference Include="..\RazorX.Infrastructure\RazorX.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets `dotnet ef` use this project as the startup project. Design-time only, never shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Front-end sources are not content: only the compiled output in wwwroot is published. -->
+  <ItemGroup>
+    <None Remove="node_modules\**" />
+    <Content Remove="node_modules\**" />
+    <Content Remove="package.json;package-lock.json" />
+    <None Include="package.json;package-lock.json" />
+  </ItemGroup>
+
+  <!-- ===================================================================================== -->
+  <!-- Front-end build (Tailwind CSS + daisyUI, htmx)                                        -->
+  <!--                                                                                       -->
+  <!--   CheckNode → NpmInstall (when package.json changes) → BuildFrontend (when markup or  -->
+  <!--   styles change) → IncludeFrontendOutput. All run before BeforeBuild, so the generated-->
+  <!--   files exist before static web assets are collected and fingerprinted.               -->
+  <!--   Skipped for design-time builds (IDE IntelliSense) and when SkipFrontendBuild=true.  -->
+  <!-- ===================================================================================== -->
+
+  <PropertyGroup>
+    <!-- Touched after npm install; lets MSBuild skip the install when package.json hasn't changed. -->
+    <NpmInstallStamp>node_modules\.install-stamp</NpmInstallStamp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Changes to any of these re-run Tailwind (it scans markup for class names). -->
+    <FrontendInput Include="package.json;Styles\**\*.css;scripts\**\*.mjs;Components\**\*.razor;Features\**\*.razor;Features\**\*.cs;wwwroot\js\**\*.js" />
+    <!-- Files produced by `npm run build` (git-ignored). -->
+    <FrontendOutput Include="wwwroot\css\app.css;wwwroot\lib\htmx\htmx.min.js" />
+  </ItemGroup>
+
+  <!-- Fails the build with a helpful message if Node.js isn't installed. -->
+  <Target Name="CheckNode" Condition="'$(SkipFrontendBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Exec Command="node --version" ContinueOnError="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(NodeExitCode)' != '0'" Text="Node.js (18+) is required to build the front-end (Tailwind CSS, daisyUI, htmx). Install it from https://nodejs.org or build with -p:SkipFrontendBuild=true." />
+  </Target>
+
+  <!-- Installs npm packages. Incremental: only runs when package.json is newer than the stamp file. -->
+  <Target Name="NpmInstall" DependsOnTargets="CheckNode" Inputs="package.json" Outputs="$(NpmInstallStamp)" Condition="'$(SkipFrontendBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Message Importance="high" Text="Restoring npm packages..." />
+    <Exec Command="npm install --no-audit --no-fund" />
+    <Touch Files="$(NpmInstallStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- Compiles Tailwind and copies vendor JS. Incremental: only runs when an input is newer than the outputs. -->
+  <Target Name="BuildFrontend" DependsOnTargets="NpmInstall" BeforeTargets="BeforeBuild" Inputs="@(FrontendInput)" Outputs="@(FrontendOutput)" Condition="'$(SkipFrontendBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Message Importance="high" Text="Building front-end (Tailwind CSS + daisyUI, htmx)..." />
+    <Exec Command="npm run build" />
+  </Target>
+
+  <!--
+    Files generated during this build didn't exist when MSBuild globbed wwwroot at evaluation time, so
+    add them explicitly; otherwise a clean first build wouldn't serve them. Exclude="@(Content)" avoids duplicates.
+  -->
+  <Target Name="IncludeFrontendOutput" AfterTargets="BuildFrontend" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Content Include="@(FrontendOutput)" Exclude="@(Content)" Condition="Exists('%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+
+</Project>

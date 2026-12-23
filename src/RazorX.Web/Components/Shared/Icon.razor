@@ -1,0 +1,24 @@
+@*
+  Icon: renders one inline SVG icon from a path in Icons.cs.
+
+  Usage:  <Icon Path="@Icons.Trash" Class="size-4 text-error" />
+          <Icon Path="@Icons.Star" Solid="true" />   (filled instead of outlined)
+
+  The SVG uses currentColor, so it takes the text colour of its parent (e.g. text-primary).
+  aria-hidden: icons are decorative; put meaning in visible text or an aria-label on the button.
+*@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="@(Solid ? "currentColor" : "none")"
+     stroke="currentColor" stroke-width="1.5" class="@Class" aria-hidden="true">
+  <path stroke-linecap="round" stroke-linejoin="round" d="@Path" />
+</svg>
+
+@code {
+  /// <summary>SVG path data. Use a constant from <see cref="Icons"/>.</summary>
+  [Parameter, EditorRequired] public string Path { get; set; } = string.Empty;
+
+  /// <summary>CSS classes for size and colour. Defaults to <c>size-5</c> (20px).</summary>
+  [Parameter] public string Class { get; set; } = "size-5";
+
+  /// <summary>Fill the shape instead of drawing an outline (e.g. an active favorite star).</summary>
+  [Parameter] public bool Solid { get; set; }
+}

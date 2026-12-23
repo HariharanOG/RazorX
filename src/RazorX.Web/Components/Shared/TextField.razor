@@ -1,0 +1,79 @@
+@*
+  TextField: a labelled daisyUI text input (or textarea) with a validation message slot.
+
+  Usage:
+    <TextField Label="Email" Name="@nameof(ContactInput.Email)" Value="@Input.Email" Errors="Errors"
+               Type="email" Required="true"
+               hx-post="/hx/contacts/validate/email" hx-trigger="input changed delay:500ms" ... />
+
+  - Name must match the bound model property so form posts bind and Errors[Name] lines up.
+  - Any attribute that isn't a parameter (hx-*, autocomplete, autofocus, placeholder...) is passed
+    straight through to the <input>/<textarea> via AdditionalAttributes.
+  - Required only shows the asterisk; it doesn't add the HTML "required" attribute, so server-side
+    validation stays visible (see the note in ContactForm).
+*@
+<fieldset class="fieldset @Class">
+  <label class="fieldset-legend" for="@InputId">
+    @Label
+    @if (Required)
+    {
+      <span class="text-error" aria-hidden="true">*</span>
+    }
+  </label>
+
+  @if (Multiline)
+  {
+    <textarea id="@InputId" name="@Name" rows="@Rows" class="textarea w-full"
+              aria-describedby="@FeedbackId" aria-invalid="@(Error is null ? "false" : "true")"
+              @attributes="AdditionalAttributes">@Value</textarea>
+  }
+  else
+  {
+    <input id="@InputId" name="@Name" type="@Type" value="@Value" class="input w-full"
+           aria-describedby="@FeedbackId" aria-invalid="@(Error is null ? "false" : "true")"
+           @attributes="AdditionalAttributes" />
+  }
+
+  <FieldFeedback Field="@Name" Message="@Error" />
+</fieldset>
+
+@code {
+  /// <summary>Visible label text.</summary>
+  [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+  /// <summary>Form field name; must match the bound model property (e.g. <c>nameof(ContactInput.Email)</c>).</summary>
+  [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+  /// <summary>Current value (the user's input when re-rendering after a validation error).</summary>
+  [Parameter] public string? Value { get; set; }
+
+  /// <summary>HTML input type: text, email, tel, number... Ignored when <see cref="Multiline"/> is true.</summary>
+  [Parameter] public string Type { get; set; } = "text";
+
+  /// <summary>Shows a red asterisk after the label. Purely visual.</summary>
+  [Parameter] public bool Required { get; set; }
+
+  /// <summary>Render a &lt;textarea&gt; instead of an &lt;input&gt;.</summary>
+  [Parameter] public bool Multiline { get; set; }
+
+  /// <summary>Visible rows for the textarea.</summary>
+  [Parameter] public int Rows { get; set; } = 3;
+
+  /// <summary>Extra classes for the wrapping fieldset, e.g. <c>sm:col-span-2</c> for grid layouts.</summary>
+  [Parameter] public string? Class { get; set; }
+
+  /// <summary>Validation errors keyed by field name (from <c>Result.Errors</c>). The first message for <see cref="Name"/> is shown.</summary>
+  [Parameter] public IReadOnlyDictionary<string, string[]>? Errors { get; set; }
+
+  /// <summary>Every other attribute (hx-*, autocomplete, autofocus...), forwarded to the input element.</summary>
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  /// <summary>Element id linking the label to the input.</summary>
+  private string InputId => $"field-{Name}";
+
+  /// <summary>Id of the FieldFeedback element, for aria-describedby (screen readers read the error).</summary>
+  private string FeedbackId => $"{Name}-feedback";
+
+  /// <summary>First error for this field, or null.</summary>
+  private string? Error => Errors is not null && Errors.TryGetValue(Name, out var messages) ? messages.FirstOrDefault() : null;
+}

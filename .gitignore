@@ -1,0 +1,22 @@
+## .NET
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+
+## Front-end (generated at build time by src/*.Web/package.json scripts)
+node_modules/
+src/*/wwwroot/css/app.css
+src/*/wwwroot/lib/
+
+## Local databases
+*.db
+*.db-shm
+*.db-wal
+
+## Packed template
+*.nupkg

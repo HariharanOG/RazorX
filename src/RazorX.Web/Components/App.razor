@@ -1,0 +1,108 @@
+@*
+  ===================================================================================================
+  App: the root component. Renders the <html> document shell for every full page.
+  ---------------------------------------------------------------------------------------------------
+  Responsibilities:
+    - <head>: htmx configuration, theme bootstrapping, stylesheet and scripts (fingerprinted via @Assets).
+    - <body>: hx-boost (SPA-style navigation) and hx-headers (antiforgery token on every htmx request).
+    - Hosts <Routes />, which picks the page component for the current URL.
+
+  Note: there is intentionally no blazor.web.js. Pages are static SSR; htmx does all interactivity.
+  Fragments returned by /hx endpoints do NOT go through this component (no <html>, no layout).
+  ===================================================================================================
+*@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
+
+  @* htmx reads its configuration from this meta tag on load (see HtmxConfig below). *@
+  <meta name="htmx-config" content="@HtmxConfig" />
+
+  @* Apply the saved (or OS-preferred) theme before first paint, to avoid a flash of the wrong theme.
+     Inline and blocking on purpose: it must run before the stylesheet paints anything. *@
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("theme"); } catch (e) { }
+      if (!theme) { theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+
+  @* @Assets["..."] resolves to the fingerprinted URL (e.g. css/app.8wo2e3sp7w.css), so browsers can
+     cache forever and still get new files after a deploy. *@
+  <link rel="stylesheet" href="@Assets["css/app.css"]" />
+  <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
+  <script src="@Assets["lib/htmx/htmx.min.js"]" defer></script>
+  <script src="@Assets["js/site.js"]" defer></script>
+
+  @* Renders <PageTitle> / <HeadContent> from the current page. htmx also updates <title> on boosted navigation. *@
+  <HeadOutlet />
+</head>
+
+@*
+  hx-boost:   every same-site link and form becomes an AJAX request that swaps <body>. You get SPA-like
+              navigation with plain server-rendered pages, and it degrades to normal links without JS.
+  hx-headers: inherited by every htmx request on the page, so each one carries the antiforgery token.
+*@
+<body hx-boost="true" hx-headers="@_antiforgeryHeaders">
+  <Routes />
+</body>
+
+</html>
+
+@code {
+  /// <summary>
+  /// htmx settings (serialized into the htmx-config meta tag).
+  /// <list type="bullet">
+  ///   <item>responseHandling: 204 = nothing to swap; 2xx/3xx = swap; 422 = swap (re-rendered form with
+  ///         validation errors); other 4xx/5xx = error, not swapped (site.js shows a toast).</item>
+  ///   <item>historyRestoreAsHxRequest = false: back-button cache misses fetch full pages, as normal requests.</item>
+  ///   <item>includeIndicatorStyles = false: indicator CSS lives in Styles/app.css instead.</item>
+  /// </list>
+  /// </summary>
+  private const string HtmxConfig = """
+    {
+      "responseHandling": [
+        { "code": "204", "swap": false },
+        { "code": "[23]..", "swap": true },
+        { "code": "422", "swap": true },
+        { "code": "[45]..", "swap": false, "error": true }
+      ],
+      "historyRestoreAsHxRequest": false,
+      "includeIndicatorStyles": false,
+      "defaultSwapStyle": "innerHTML",
+      "scrollIntoViewOnBoost": true
+    }
+    """;
+
+  /// <summary>The current request. Static SSR cascades it to components automatically.</summary>
+  [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+  /// <summary>JSON for hx-headers, e.g. {"RequestVerificationToken":"..."}; null if no token could be issued.</summary>
+  private string? _antiforgeryHeaders;
+
+  /// <summary>
+  /// Issues the antiforgery cookie and request token for this page. The token goes into hx-headers
+  /// so <c>AntiforgeryValidationFilter</c> can verify every unsafe htmx request.
+  /// </summary>
+  protected override void OnInitialized()
+  {
+    var tokens = Antiforgery.GetAndStoreTokens(HttpContext);
+    if (tokens.RequestToken is not null && tokens.HeaderName is not null)
+    {
+      _antiforgeryHeaders = JsonSerializer.Serialize(new Dictionary<string, string>
+      {
+        [tokens.HeaderName] = tokens.RequestToken,
+      });
+    }
+  }
+}

@@ -1,0 +1,21 @@
+@*
+  NotFound (404 page). Rendered when:
+    - no @page route matches (the Router's NotFoundPage),
+    - a page calls NavigationManager.NotFound() (e.g. ContactDetailsPage for an unknown id),
+    - any empty 404 response is re-executed by UseStatusCodePagesWithReExecute("/not-found").
+  htmx fragment requests are excluded from the re-execute (see Program.cs).
+*@
+@page "/not-found"
+
+<PageTitle>Not found</PageTitle>
+
+<div class="hero py-20">
+  <div class="hero-content text-center">
+    <div class="max-w-md">
+      <p class="text-primary text-6xl font-extrabold">404</p>
+      <h1 class="mt-4 text-3xl font-bold">Page not found</h1>
+      <p class="text-base-content/70 py-4">Sorry, the page you're looking for doesn't exist.</p>
+      <a href="/" class="btn btn-primary">Back home</a>
+    </div>
+  </div>
+</div>

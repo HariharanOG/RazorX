@@ -1,0 +1,18 @@
+@*
+  ContactCount: the badge showing how many contacts exist (next to the "Contacts" heading).
+
+  Pattern: event-driven refresh. The badge listens for contact events raised by *any* endpoint
+  (via HX-Trigger) and re-fetches itself from GET /hx/contacts/count, replacing itself (outerHTML)
+  so the new copy keeps listening.
+
+  Rendered by: ContactsPage (first load) and ContactEndpoints.GetCount (refreshes).
+*@
+<span id="contact-count" class="badge badge-neutral badge-lg tabular-nums"
+      hx-get="@ContactRoutes.Count"
+      hx-trigger="@($"{ContactEvents.Changed} from:body, {ContactEvents.CountChanged} from:body")"
+      hx-swap="outerHTML">@Count</span>
+
+@code {
+  /// <summary>Number to display.</summary>
+  [Parameter] public int Count { get; set; }
+}

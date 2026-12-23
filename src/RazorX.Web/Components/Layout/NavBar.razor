@@ -1,0 +1,30 @@
+@*
+  NavBar: sticky top bar with the app name, main navigation and the theme toggle.
+
+  NavLink adds "menu-active" (daisyUI's active-item style) when its href matches the current URL.
+  That works in static SSR because the whole navbar is re-rendered server-side on each (boosted) navigation.
+  To add a page to the menu, add another <li><NavLink ...></li>.
+*@
+<header class="navbar bg-base-100 border-base-300 sticky top-0 z-40 border-b px-4">
+  <div class="mx-auto flex w-full max-w-6xl items-center gap-2">
+    @* Brand / home link *@
+    <div class="flex-1">
+      <a href="/" class="btn btn-ghost gap-2 px-2 text-xl font-bold">
+        <span class="bg-primary text-primary-content grid size-8 place-items-center rounded-lg">
+          <Icon Path="@Icons.Bolt" Class="size-5" Solid="true" />
+        </span>
+        RazorX
+      </a>
+    </div>
+
+    @* Main navigation. Match.All on "/" so Home isn't highlighted on every page. *@
+    <nav>
+      <ul class="menu menu-horizontal gap-1 px-1">
+        <li><NavLink href="/" Match="NavLinkMatch.All" ActiveClass="menu-active">Home</NavLink></li>
+        <li><NavLink href="/contacts" ActiveClass="menu-active">Contacts</NavLink></li>
+      </ul>
+    </nav>
+
+    <ThemeToggle />
+  </div>
+</header>

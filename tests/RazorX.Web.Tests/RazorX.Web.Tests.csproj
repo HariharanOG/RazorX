@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Integration tests: boots the whole app in memory with WebApplicationFactory and sends real HTTP
+    requests (full pages and htmx fragments). The database is swapped for in-memory SQLite
+    (Infrastructure/TestWebAppFactory.cs). Building this project also builds the front-end via RazorX.Web.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <!-- Visual Studio Test Explorer support (VSTest). `dotnet test` uses Microsoft.Testing.Platform. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <!-- Tests always run against in-memory SQLite, whichever provider the app uses. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <!-- Global using so test files don't need "using Xunit;". -->
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RazorX.Web\RazorX.Web.csproj" />
+  </ItemGroup>
+
+</Project>

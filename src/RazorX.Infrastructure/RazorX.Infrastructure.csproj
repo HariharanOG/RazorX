@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RazorX.Infrastructure: how things are stored (and, later, sent, queued, cached...).
+
+    Contains:  EF Core DbContext, entity configurations, repositories, migrations, interceptors, seeding.
+    Depends on: Application (to implement its interfaces) and, transitively, Domain.
+
+    The database provider is chosen when a project is created from the template (the database option).
+    The conditional comments around the provider packages are resolved by the template engine: in the
+    template source they are plain XML comments (all three providers are referenced); a generated
+    project keeps only the chosen one.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\RazorX.Application\RazorX.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Binds the "Database" appsettings section to DatabaseOptions. -->
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <!--#if (UseSqlite) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!--#endif -->
+    <!--#if (UseSqlServer) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <!--#endif -->
+    <!--#if (UsePostgres) -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!--#endif -->
+  </ItemGroup>
+
+  <!--#if (TemplateSource) -->
+  <!-- Template source only: compile just the SQLite migrations. Removed from generated projects. -->
+  <ItemGroup>
+    <Compile Remove="Persistence\Migrations\SqlServer\**" />
+    <Compile Remove="Persistence\Migrations\Postgres\**" />
+  </ItemGroup>
+  <!--#endif -->
+
+</Project>

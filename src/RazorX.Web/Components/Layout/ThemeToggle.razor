@@ -1,0 +1,11 @@
+@*
+  ThemeToggle: light/dark switch button.
+
+  No server round trip: site.js handles clicks on [data-theme-toggle], flips data-theme on <html>
+  and saves the choice in localStorage. The icon shown is pure CSS: the "dark:" variant (defined in
+  Styles/app.css) shows the sun in dark mode and the moon in light mode.
+*@
+<button type="button" class="btn btn-ghost btn-circle" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode">
+  <Icon Path="@Icons.Moon" Class="size-5 dark:hidden" />
+  <Icon Path="@Icons.Sun" Class="hidden size-5 dark:block" />
+</button>

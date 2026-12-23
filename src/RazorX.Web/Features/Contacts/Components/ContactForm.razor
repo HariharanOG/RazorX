@@ -1,0 +1,92 @@
+@*
+  ===================================================================================================
+  ContactForm: create / edit form, shown inside the shared modal (MainLayout #modal-content).
+  ---------------------------------------------------------------------------------------------------
+  Flow:
+    1. A button with hx-get=".../new" (or ".../{id}/edit") and hx-target="#modal-content" loads this
+       form; site.js opens the dialog after the swap.
+    2. Submit: hx-post (create) or hx-put (edit), targeting the form itself (hx-target="this").
+         - Invalid: 422 + this form again with errors. It replaces itself; the modal stays open.
+         - Valid:   204 + HX-Trigger {contactsChanged, closeModal, showToast}. Nothing is swapped; the
+                    modal closes and lists, counts and cards refresh themselves.
+    3. The Email field validates itself as you type (hx-post to /validate/email, swapping only the
+       message under it).
+
+  hx-disabled-elt disables the submit button during the request, which prevents double submits.
+  `novalidate` is deliberate so you can see server-side validation. Remove it to add browser validation too.
+
+  Rendered by: ContactEndpoints.NewForm / EditForm / Create / Update.
+  ===================================================================================================
+*@
+<form hx-post="@(IsEdit ? null : ContactRoutes.Create)"
+      hx-put="@(IsEdit ? ContactRoutes.Update(ContactId!.Value) : null)"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="find button[type='submit']"
+      novalidate>
+
+  @* ---- Header ---- *@
+  <div class="mb-2 flex items-center justify-between">
+    <h3 class="text-lg font-bold">@(IsEdit ? "Edit contact" : "New contact")</h3>
+    <button type="button" class="btn btn-ghost btn-sm btn-circle" data-close-modal aria-label="Close">
+      <Icon Path="@Icons.XMark" />
+    </button>
+  </div>
+
+  @* When editing, the id is posted too, so inline email validation can ignore this contact's own email. *@
+  @if (IsEdit)
+  {
+    <input type="hidden" name="Id" value="@ContactId" />
+  }
+
+  @* ---- Fields (two columns on wider screens) ---- *@
+  <div class="grid gap-x-4 sm:grid-cols-2">
+    <TextField Label="First name" Name="@nameof(ContactInput.FirstName)" Value="@Input.FirstName" Errors="Errors"
+               Required="true" autocomplete="given-name" autofocus="true" />
+    <TextField Label="Last name" Name="@nameof(ContactInput.LastName)" Value="@Input.LastName" Errors="Errors"
+               Required="true" autocomplete="family-name" />
+
+    @*
+      Inline validation: checks format + uniqueness while typing (debounced 500ms) and on blur.
+      Being inside the form, the request includes all form values (incl. the hidden Id).
+      hx-sync="closest form:abort" cancels a pending check when the form is submitted.
+    *@
+    <TextField Label="Email" Name="@nameof(ContactInput.Email)" Value="@Input.Email" Errors="Errors" Type="email"
+               Required="true" autocomplete="email"
+               hx-post="@ContactRoutes.ValidateEmail"
+               hx-trigger="input changed delay:500ms, blur"
+               hx-target="@($"#{nameof(ContactInput.Email)}-feedback")"
+               hx-swap="outerHTML"
+               hx-sync="closest form:abort" />
+    <TextField Label="Phone" Name="@nameof(ContactInput.Phone)" Value="@Input.Phone" Errors="Errors" Type="tel"
+               autocomplete="tel" />
+
+    <TextField Label="Company" Name="@nameof(ContactInput.Company)" Value="@Input.Company" Errors="Errors"
+               Class="sm:col-span-2" autocomplete="organization" />
+    <TextField Label="Notes" Name="@nameof(ContactInput.Notes)" Value="@Input.Notes" Errors="Errors"
+               Class="sm:col-span-2" Multiline="true" />
+  </div>
+
+  @* ---- Actions (spinner shows while the request is in flight) ---- *@
+  <div class="modal-action">
+    <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+    <button type="submit" class="btn btn-primary">
+      <span class="htmx-indicator loading loading-spinner loading-sm"></span>
+      @(IsEdit ? "Save changes" : "Create contact")
+    </button>
+  </div>
+</form>
+
+@code {
+  /// <summary>Values to show: empty for create, the contact for edit, or what the user typed after a failed submit.</summary>
+  [Parameter, EditorRequired] public ContactInput Input { get; set; } = default!;
+
+  /// <summary>Validation errors from a failed submit, keyed by field name; null on first render.</summary>
+  [Parameter] public IReadOnlyDictionary<string, string[]>? Errors { get; set; }
+
+  /// <summary>Set when editing an existing contact; null when creating. Decides POST vs PUT and the title.</summary>
+  [Parameter] public Guid? ContactId { get; set; }
+
+  /// <summary>True in edit mode.</summary>
+  private bool IsEdit => ContactId.HasValue;
+}

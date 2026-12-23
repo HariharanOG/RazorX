@@ -1,0 +1,25 @@
+@*
+  FavoriteButton: star toggle for one contact.
+
+  Pattern: the smallest possible hypermedia control. Clicking sends PATCH /hx/contacts/{id}/favorite
+  and the server answers with a new copy of just this button, which replaces the old one (outerHTML).
+  The server is the source of truth: there is no client-side state to keep in sync.
+
+  Rendered by: ContactRow, ContactCard, ContactEndpoints.ToggleFavorite.
+*@
+<button type="button"
+        class="btn btn-ghost btn-sm btn-circle @(IsFavorite ? "text-warning" : "text-base-content/40")"
+        hx-patch="@ContactRoutes.Favorite(ContactId)"
+        hx-swap="outerHTML"
+        aria-pressed="@(IsFavorite ? "true" : "false")"
+        title="@(IsFavorite ? "Remove from favorites" : "Add to favorites")">
+  <Icon Path="@Icons.Star" Solid="IsFavorite" />
+</button>
+
+@code {
+  /// <summary>The contact this button toggles.</summary>
+  [Parameter, EditorRequired] public Guid ContactId { get; set; }
+
+  /// <summary>Current state: filled amber star when true, faint outline when false.</summary>
+  [Parameter] public bool IsFavorite { get; set; }
+}

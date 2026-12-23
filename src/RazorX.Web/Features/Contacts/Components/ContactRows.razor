@@ -1,0 +1,49 @@
+@*
+  ContactRows: one page of contact table rows, plus an empty-state row and a "Load more" row.
+
+  The same component is used three ways:
+    1. Inside ContactsPage's <tbody> on the first, full-page render.
+    2. As the search-results fragment: GET /hx/contacts/rows?q=... is swapped into the <tbody>.
+    3. As the "Load more" fragment: GET ...rows?page=N replaces the load-more <tr> itself (outerHTML),
+       which appends the next page plus a new load-more row. That's infinite paging with no client state.
+
+  Rendered by: ContactsPage, ContactEndpoints.GetRows.
+*@
+@foreach (var contact in Result.Items)
+{
+  <ContactRow @key="contact.Id" Contact="contact" />
+}
+
+@* Empty state: wording depends on whether a search is active *@
+@if (Result.TotalCount == 0)
+{
+  <tr>
+    <td colspan="5" class="text-base-content/60 py-12 text-center">
+      @(string.IsNullOrWhiteSpace(Query) ? "No contacts yet. Create one to get started." : $"No contacts match \"{Query}\".")
+    </td>
+  </tr>
+}
+
+@* "Load more": replaces itself with the next page (which brings its own load-more row if needed) *@
+@if (Result.HasNextPage)
+{
+  <tr id="load-more">
+    <td colspan="5" class="text-center">
+      <button type="button" class="btn btn-ghost btn-sm"
+              hx-get="@ContactRoutes.RowsPage(Query, Result.Page + 1)"
+              hx-target="closest tr"
+              hx-swap="outerHTML">
+        <span class="htmx-indicator loading loading-spinner loading-xs"></span>
+        Load more (@Result.Remaining remaining)
+      </button>
+    </td>
+  </tr>
+}
+
+@code {
+  /// <summary>The page of contacts to render, with paging info for the load-more button.</summary>
+  [Parameter, EditorRequired] public PagedResult<ContactDto> Result { get; set; } = default!;
+
+  /// <summary>Active search text. Carried into the next-page URL and used in the empty-state message.</summary>
+  [Parameter] public string? Query { get; set; }
+}

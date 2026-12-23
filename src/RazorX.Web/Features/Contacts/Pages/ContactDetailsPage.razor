@@ -1,0 +1,40 @@
+@*
+  ContactDetailsPage (/contacts/{id}): one contact's full details.
+
+  A thin page: it loads the contact and hands it to ContactCard, which holds all the interactive bits
+  (edit modal, favorite, delete) and keeps itself up to date. Unknown ids render the 404 page.
+  Reached from a row's name link (a boosted AJAX navigation) or directly by URL.
+*@
+@page "/contacts/{Id:guid}"
+@inject IContactService Contacts
+@inject NavigationManager Navigation
+
+@if (_contact is not null)
+{
+  <PageTitle>@_contact.FullName</PageTitle>
+
+  <a href="@ContactRoutes.List" class="btn btn-ghost btn-sm mb-4">
+    <Icon Path="@Icons.ArrowLeft" Class="size-4" /> All contacts
+  </a>
+
+  <ContactCard Contact="_contact" />
+}
+
+@code {
+  /// <summary>Contact id from the URL (the <c>:guid</c> constraint rejects non-GUIDs with a 404).</summary>
+  [Parameter] public Guid Id { get; set; }
+
+  /// <summary>The loaded contact, or null if it doesn't exist.</summary>
+  private ContactDto? _contact;
+
+  /// <summary>Loads the contact; renders the 404 page if it doesn't exist.</summary>
+  protected override async Task OnInitializedAsync()
+  {
+    _contact = await Contacts.GetAsync(Id);
+    if (_contact is null)
+    {
+      // .NET 10: renders the Router's NotFoundPage with a 404 status.
+      Navigation.NotFound();
+    }
+  }
+}

@@ -1,0 +1,83 @@
+/*
+  =====================================================================================================
+  Tailwind CSS v4 entry point
+  -----------------------------------------------------------------------------------------------------
+  Compiled to wwwroot/css/app.css by `npm run build:css`. That runs automatically on `dotnet build`
+  (see the BuildFrontend target in RazorX.Web.csproj). While editing markup, run `npm run watch`.
+
+  Sections:
+    1. Imports and sources  - Tailwind itself, and where to look for class names.
+    2. daisyUI              - component classes (btn, card, modal...) and themes.
+    3. Variants             - make `dark:` follow the daisyUI theme.
+    4. htmx helpers         - request indicators and validation styling (unlayered, see note).
+    5. Components           - small app-specific styles (swap animations).
+  =====================================================================================================
+*/
+
+/* ---- 1. Imports and sources ---------------------------------------------------------------------- */
+
+/* source(none) turns off automatic file detection, so only the folders below are scanned. That's
+   predictable: bin/, obj/ and node_modules/ are never scanned. */
+@import "tailwindcss" source(none);
+
+/* Where Tailwind looks for class names. Add folders here if you put markup elsewhere. */
+@source "../Components";
+@source "../Features";
+@source "../wwwroot/js";
+
+/* ---- 2. daisyUI ----------------------------------------------------------------------------------- */
+
+/* light is the default; dark is used when the OS prefers dark (until the user picks one in the toggle). */
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+}
+
+/* ---- 3. Variants ---------------------------------------------------------------------------------- */
+
+/* `dark:` utilities follow the daisyUI theme set on <html data-theme="..."> (see site.js), not just the
+   OS setting. Example: ThemeToggle shows the sun icon with "hidden dark:block". */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ---- 4. htmx helpers ------------------------------------------------------------------------------ */
+/*
+  These rules are deliberately NOT inside an @layer. Unlayered CSS beats every layer, which is needed
+  to override daisyUI utilities such as `.loading` (display: inline-block).
+*/
+
+/* Request indicators: hidden until htmx adds .htmx-request to the requesting element (or to the indicator
+   itself when targeted with hx-indicator). htmx's built-in indicator styles are disabled in App.razor. */
+.htmx-indicator {
+  display: none;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: inline-block;
+}
+
+/* Validation: a field whose FieldFeedback holds an error (data-invalid) gets the daisyUI error colour.
+   :has() lets the input restyle after an inline-validation swap without the input being re-rendered. */
+.fieldset:has([data-invalid]) :is(.input, .textarea) {
+  --input-color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+/* ---- 5. Components -------------------------------------------------------------------------------- */
+
+@layer components {
+  /* Delete row: htmx adds .htmx-swapping during the `swap:250ms` delay (ContactRow), so the row fades out
+     before it's removed. */
+  tr.htmx-swapping {
+    @apply opacity-0 transition-opacity duration-200 ease-out;
+  }
+
+  /* Opt-in fade for newly swapped content: add class="fade-in" to an element in a fragment.
+     htmx briefly adds .htmx-added to new content, then removes it, which triggers the transition. */
+  .fade-in.htmx-added {
+    @apply opacity-0;
+  }
+
+  .fade-in {
+    @apply opacity-100 transition-opacity duration-300;
+  }
+}

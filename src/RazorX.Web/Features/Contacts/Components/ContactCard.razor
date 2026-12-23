@@ -1,0 +1,89 @@
+@*
+  ContactCard: the main card on the contact details page.
+
+  Patterns:
+    - Event-driven refresh: the card listens for "contactsChanged" and re-fetches itself
+      (GET /hx/contacts/{id}/card, outerHTML) after e.g. the edit modal saves. The endpoint that saved
+      doesn't need to know this card exists.
+    - Edit in a modal:   "Edit" loads ContactForm into #modal-content.
+    - Delete + navigate: "Delete" calls DELETE ...?navigate=true; the server replies with HX-Location
+      to go back to the list, and the toast survives thanks to hx-preserve on the toast stack.
+
+  hx-disinherit="hx-swap" stops the card's own hx-swap="outerHTML" from cascading to the buttons inside
+  it. Without it, the Edit button would replace #modal-content itself instead of filling it.
+
+  Rendered by: ContactDetailsPage, ContactEndpoints.GetCard.
+*@
+<div id="contact-card" class="card bg-base-100 shadow-sm"
+     hx-get="@ContactRoutes.Card(Contact.Id)"
+     hx-trigger="@($"{ContactEvents.Changed} from:body")"
+     hx-swap="outerHTML"
+     hx-disinherit="hx-swap">
+  <div class="card-body gap-6">
+
+    @* ---- Header: avatar, name, company, favorite ---- *@
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="avatar avatar-placeholder">
+        <div class="bg-primary text-primary-content w-16 rounded-full text-xl font-semibold">
+          <span>@Contact.Initials</span>
+        </div>
+      </div>
+      <div class="flex-1">
+        <h1 class="text-2xl font-bold">@Contact.FullName</h1>
+        @if (Contact.Company is not null)
+        {
+          <p class="text-base-content/70 flex items-center gap-1">
+            <Icon Path="@Icons.Building" Class="size-4" /> @Contact.Company
+          </p>
+        }
+      </div>
+      <FavoriteButton ContactId="Contact.Id" IsFavorite="Contact.IsFavorite" />
+    </div>
+
+    @* ---- Contact methods ---- *@
+    <div class="grid gap-4 sm:grid-cols-2">
+      <a href="mailto:@Contact.Email" class="bg-base-200 hover:bg-base-300 flex items-center gap-3 rounded-box p-4 transition-colors">
+        <Icon Path="@Icons.Envelope" Class="text-primary size-5" />
+        <span class="truncate">@Contact.Email</span>
+      </a>
+      <div class="bg-base-200 flex items-center gap-3 rounded-box p-4">
+        <Icon Path="@Icons.Phone" Class="text-primary size-5" />
+        <span>@(Contact.Phone ?? "No phone number")</span>
+      </div>
+    </div>
+
+    @* ---- Notes (whitespace-pre-line keeps the user's line breaks) ---- *@
+    <div>
+      <h2 class="mb-1 font-semibold">Notes</h2>
+      <p class="text-base-content/80 whitespace-pre-line">@(Contact.Notes ?? "No notes yet.")</p>
+    </div>
+
+    @* ---- Footer: audit info + actions ---- *@
+    <div class="card-actions items-center justify-between">
+      <p class="text-base-content/50 text-xs">
+        Added @Contact.CreatedAtUtc.ToString("d MMM yyyy")
+        @if (Contact.UpdatedAtUtc is { } updated)
+        {
+          <span>· updated @updated.ToString("d MMM yyyy HH:mm") UTC</span>
+        }
+      </p>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-outline btn-sm"
+                hx-get="@ContactRoutes.Edit(Contact.Id)"
+                hx-target="#modal-content">
+          <Icon Path="@Icons.Pencil" Class="size-4" /> Edit
+        </button>
+        <button type="button" class="btn btn-error btn-outline btn-sm"
+                hx-delete="@ContactRoutes.Delete(Contact.Id, navigateToList: true)"
+                hx-confirm="@($"Delete {Contact.FullName}? This cannot be undone.")">
+          <Icon Path="@Icons.Trash" Class="size-4" /> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+  /// <summary>The contact to display.</summary>
+  [Parameter, EditorRequired] public ContactDto Contact { get; set; } = default!;
+}

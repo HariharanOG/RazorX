@@ -1,0 +1,17 @@
+{
+  "name": "web",
+  "private": true,
+  "description": "Front-end toolchain: Tailwind CSS v4 + daisyUI v5 compiled to wwwroot/css, htmx copied to wwwroot/lib.",
+  "scripts": {
+    "build": "npm run build:css && npm run build:vendor",
+    "build:css": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --minify",
+    "build:vendor": "node ./scripts/copy-vendor.mjs",
+    "watch": "tailwindcss -i ./Styles/app.css -o ./wwwroot/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "daisyui": "5.8.3",
+    "htmx.org": "2.0.11",
+    "tailwindcss": "4.3.5"
+  }
+}

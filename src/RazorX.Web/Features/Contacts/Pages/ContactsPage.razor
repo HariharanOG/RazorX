@@ -1,0 +1,98 @@
+@*
+  ===================================================================================================
+  ContactsPage (/contacts[?q=search]): the contacts list, the main demo page.
+  ---------------------------------------------------------------------------------------------------
+  The page renders fully on the server once. After that, every interaction swaps a fragment:
+    - "New contact"  → ContactForm in the shared modal.
+    - Search box     → active search: rows re-render as you type (debounced 300ms); the server updates
+                       the address bar to /contacts?q=... (HX-Replace-Url), so reloading keeps the search.
+    - Table body     → reloads itself on "contactsChanged" (e.g. after a create), keeping the search.
+    - Rows           → favorite / inline edit / delete (see ContactRow, ContactEditRow).
+    - Count badge    → refreshes itself on contact events (see ContactCount).
+  ===================================================================================================
+*@
+@page "/contacts"
+@inject IContactService Contacts
+
+<PageTitle>Contacts</PageTitle>
+
+@* ---- Header: title + count badge, "New contact" button ------------------------------------------ *@
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="flex items-center gap-3 text-3xl font-bold">
+      Contacts <ContactCount Count="_count" />
+    </h1>
+    <p class="text-base-content/70 mt-1">
+      Every interaction on this page is a small HTML fragment rendered on the server by a Blazor component.
+    </p>
+  </div>
+  <button type="button" class="btn btn-primary" hx-get="@ContactRoutes.New" hx-target="#modal-content">
+    <Icon Path="@Icons.Plus" /> New contact
+  </button>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+  <div class="card-body gap-4">
+    @*
+      ---- Search ------------------------------------------------------------------------------------
+      "input changed delay:300ms" = fire 300ms after typing stops, and only if the value changed.
+      "search" = also fire when the browser's clear (x) button empties the field.
+      The input's own name/value (q=...) is sent as the query string.
+    *@
+    <label class="input w-full md:max-w-sm">
+      <Icon Path="@Icons.MagnifyingGlass" Class="size-4 opacity-50" />
+      <input id="search" type="search" name="q" value="@Q" placeholder="Search name, email or company"
+             autocomplete="off" aria-label="Search contacts"
+             hx-get="@ContactRoutes.Rows"
+             hx-trigger="input changed delay:300ms, search"
+             hx-target="#contact-rows"
+             hx-indicator="#search-indicator" />
+      <span id="search-indicator" class="htmx-indicator loading loading-spinner loading-xs"></span>
+    </label>
+
+    @* ---- Table ------------------------------------------------------------------------------------ *@
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-12"><span class="sr-only">Favorite</span></th>
+            <th>Name</th>
+            <th class="hidden md:table-cell">Email</th>
+            <th class="hidden md:table-cell">Phone</th>
+            <th class="text-right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        @*
+          Reloads itself (keeping the current search via hx-include="#search") whenever a contact is
+          created or edited. hx-disinherit stops the rows inheriting hx-include (htmx attributes cascade
+          to children). Name the attribute explicitly: "*" would also block hx-boost from <body>.
+        *@
+        <tbody id="contact-rows"
+               hx-get="@ContactRoutes.Rows"
+               hx-trigger="@($"{ContactEvents.Changed} from:body")"
+               hx-include="#search"
+               hx-disinherit="hx-include">
+          <ContactRows Result="_result" Query="@Q" />
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@code {
+  /// <summary>Search text from the <c>?q=</c> query string, so /contacts?q=ada renders pre-filtered.</summary>
+  [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
+  /// <summary>First page of results for the initial render.</summary>
+  private PagedResult<ContactDto> _result = default!;
+
+  /// <summary>Total contacts, for the badge.</summary>
+  private int _count;
+
+  /// <summary>Loads the first page and the count. Runs once per request (static SSR).</summary>
+  protected override async Task OnInitializedAsync()
+  {
+    _result = await Contacts.SearchAsync(Q, page: 1, ContactEndpoints.PageSize);
+    _count = await Contacts.CountAsync();
+  }
+}

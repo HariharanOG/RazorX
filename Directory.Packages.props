@@ -1,0 +1,42 @@
+<Project>
+  <!--
+    Central Package Management: every NuGet package version for the solution lives here.
+    Projects reference packages WITHOUT a version (<PackageReference Include="..." />), so upgrading a
+    package is a one-line change in this file. npm versions live in src/RazorX.Web/package.json.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Keep EF Core packages (and the dotnet-ef tool in .config/dotnet-tools.json) on the same version. -->
+    <EfCoreVersion>10.0.16</EfCoreVersion>
+    <ExtensionsVersion>10.0.16</ExtensionsVersion>
+  </PropertyGroup>
+
+  <!-- Microsoft.Extensions.*: used by class libraries that don't reference ASP.NET Core. -->
+  <ItemGroup Label="Framework extensions">
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(ExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(ExtensionsVersion)" />
+  </ItemGroup>
+
+  <!-- EF Core core, design-time tooling and all three providers (a generated project references only one). -->
+  <ItemGroup Label="Entity Framework Core">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+  <!--
+    Testing:
+      xunit.v3                       test framework; `dotnet test` runs it on Microsoft.Testing.Platform (global.json).
+      xunit.runner.visualstudio      VSTest adapter, so Visual Studio Test Explorer can discover and run tests.
+      Microsoft.NET.Test.Sdk         VSTest test host required by the adapter (Test Explorer / `dotnet vstest`).
+      Microsoft.AspNetCore.Mvc.Testing  in-memory web host for the integration tests.
+  -->
+  <ItemGroup Label="Testing">
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

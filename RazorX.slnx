@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="DOCUMENTATION.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/RazorX.Domain/RazorX.Domain.csproj" />
+    <Project Path="src/RazorX.Application/RazorX.Application.csproj" />
+    <Project Path="src/RazorX.Infrastructure/RazorX.Infrastructure.csproj" />
+    <Project Path="src/RazorX.Web/RazorX.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RazorX.Domain.Tests/RazorX.Domain.Tests.csproj" />
+    <Project Path="tests/RazorX.Application.Tests/RazorX.Application.Tests.csproj" />
+    <Project Path="tests/RazorX.Web.Tests/RazorX.Web.Tests.csproj" />
+  </Folder>
+</Solution>
